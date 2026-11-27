@@ -26,7 +26,8 @@ button:enabled:hover{border-color:#7589a5}
 :focus-visible{outline:3px solid #4069bf;outline-offset:2px}
 [aria-pressed=true]{color:#183c76;background:#eaf1ff;border-color:#698dc5}
 #check,#nextBelow,#mock-next{background:#254f9c;border-color:#254f9c;color:white;font-weight:650}
-#nextBelow,#nextBelow[hidden]+#retry{background:#254f9c;color:white;font-weight:650;min-height:46px;min-width:min(180px,100%);font-size:1.1rem}
+#nextBelow,#retry:has(+ #nextBelow[hidden]){background:#254f9c;color:white;font-weight:650;min-height:46px;min-width:min(180px,100%);font-size:1.1rem}
+#next,#nextBelow,#retry:has(+ #nextBelow[hidden]){margin-left:auto}
 a{color:#254f9c}
 #position,#stats,#card-status,legend,footer{color:var(--muted)}
 #common-settings{margin:0 0 6px;color:var(--muted)}
@@ -58,7 +59,8 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12p
 .option[data-state=correct]{background:#daf6e9;border-color:#228963;color:#104e36}
 .option[data-state=incorrect]{background:#ffe4e7;border-color:#b84958;color:#762330}
 #controls,#summary,#card-back{margin-top:10px}
-#feedback{margin:0}#feedback .praise{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-weight:650;margin-right:8px}
+#controls{display:block}
+#feedback{margin:0}#feedback:not(:empty){margin-top:6px}#feedback .praise{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-weight:650;margin-right:8px}
 .praise-icon{display:inline-block;font-size:1.35em;transform-origin:55% 85%}
 @media(prefers-reduced-motion:no-preference){.praise-icon{animation:clap .22s ease-in-out 3 alternate}@keyframes clap{from{transform:rotate(-10deg) scale(.94)}to{transform:rotate(9deg) scale(1.13)}}}
 #hint-editor,#personal-hint{display:block;margin:10px 0}
@@ -78,7 +80,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12p
 #mock-body img{display:block;max-width:100%;height:auto}
 #mock-map summary{cursor:pointer;color:var(--muted)}
 .mock-actions{display:grid;justify-items:start;gap:6px;margin-top:10px}
-#mock-next{min-height:46px;min-width:min(180px,100%);font-size:1.1rem}
+#mock-next{justify-self:end;min-height:46px;min-width:min(180px,100%);font-size:1.1rem}
 #hint-report p,#personal-hint{white-space:pre-line;overflow-wrap:anywhere}
 :root[data-theme=dark]{color-scheme:dark;background:#111925;color:#edf3ff;--line:#41516a;--muted:#bbc9dd;--green:#79dfb6}
 [data-theme=dark] article{background:#1b2636;color:#edf3ff;border-color:var(--line)}
@@ -128,11 +130,11 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12p
 </details>
 <nav aria-label="Điều hướng">
   <button id="prev" type="button">← Câu trước</button>
-  <button id="next" type="button">Câu tiếp →</button>
   <label for="jump">Câu số</label><input id="jump" type="number" min="1" max="160" required>
   <button id="go" type="button">Đến câu</button>
   <button id="star" type="button">☆ Đánh dấu</button>
   <button id="show-hints" type="button">Báo cáo câu sai và gợi ý</button>
+  <button id="next" type="button">Câu tiếp →</button>
 </nav>
 <dialog id="hint-report" aria-labelledby="hint-title"><h2 id="hint-title">Báo cáo câu sai và gợi ý</h2><p id="mistake-summary"></p><form method="dialog"><button>Đóng</button></form><div id="hint-list"></div></dialog>
 <dialog id="mock-dialog" aria-labelledby="mock-title"><header><h2 id="mock-title"></h2><form method="dialog"><button>Đóng</button></form></header><details id="mock-map"><summary>Chọn câu trong đề thi</summary><div id="mock-grid"></div></details><div id="mock-body"></div></dialog>
@@ -150,7 +152,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12p
   <button id="flip" type="button" hidden aria-controls="card-back" aria-expanded="false">Lật thẻ</button>
   <div id="card-back" hidden></div>
   <div id="controls">
-    <div class="actions"><button form="quiz" id="check" type="submit">Kiểm tra đáp án</button><button id="nextBelow" type="button">Câu tiếp →</button><button id="retry" type="button" hidden>Làm lại câu này</button></div>
+    <div class="actions"><button form="quiz" id="check" type="submit">Kiểm tra đáp án</button><button id="retry" type="button" hidden>Làm lại câu này</button><button id="nextBelow" type="button">Câu tiếp →</button></div>
     <p id="feedback" role="status"></p>
   </div>
   <label id="hint-editor" hidden>Gợi ý của bạn (tự lưu)<input id="hint-note" type="text" placeholder="Điều gì giúp bạn nhớ đáp án?"></label>
