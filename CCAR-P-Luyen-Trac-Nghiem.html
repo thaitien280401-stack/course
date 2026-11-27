@@ -13,7 +13,7 @@ try {
 :root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#192d49;background:#fff;--line:#d9e1ec;--muted:#485c77;--green:#087957}
 *{box-sizing:border-box}
 body{margin:0}
-main{max-width:1100px;height:100vh;height:100dvh;margin:auto;padding:12px clamp(12px,3vw,32px);display:flex;flex-direction:column;overflow:auto}
+main{max-width:1280px;margin:auto;padding:clamp(6px,1.4vw,14px) clamp(8px,2.4vw,24px)}
 header,nav,.modes,.actions,#controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
 #theme-toggle{grid-column:3;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font:24px/1 system-ui,sans-serif}
@@ -34,24 +34,24 @@ a{color:#254f9c}
 #common-settings summary,#common-settings label{cursor:pointer}
 #common-settings .actions{gap:6px 18px;padding:6px 0}
 #stats,#card-status,#save-warning,footer{font-size:.88rem;margin:3px 0}
-#save-warning{color:#854700}
+#save-warning{color:#854700}#save-warning:empty{margin:0}
 #progress-panel,#summary,#card-back{border:1px solid var(--line);border-radius:10px;padding:6px 12px}
-#progress-panel summary{cursor:pointer}#progress-groups{max-height:25vh;overflow:auto}
+#progress-panel summary{cursor:pointer}
 #progress-groups button{margin:2px;font-size:.88rem}
 #progress-groups .incorrect{background:#ffe4e7;border-color:#b84958;color:#762330}
 [data-theme=dark] #progress-groups .incorrect{background:#502b36;border-color:#e58a9a;color:#ffe4e9}
-#learn-progress{display:flex;align-items:center;gap:7px;margin:8px 0 14px}
+#learn-progress{display:flex;align-items:center;gap:7px;margin:5px 0 8px}
 .segments{display:flex;flex:1;gap:5px;overflow:hidden}
-.segments i{height:12px;border-radius:12px;background:linear-gradient(to right,#19ae80 var(--filled),#d9deea var(--filled));min-width:0}
-#learn-progress output,#learn-progress span{min-width:35px;text-align:center;padding:5px 8px;border-radius:20px;font-weight:650;background:#e5e9f1}
+.segments i{height:8px;border-radius:12px;background:linear-gradient(to right,#19ae80 var(--filled),#d9deea var(--filled));min-width:0}
+#learn-progress output,#learn-progress span{min-width:30px;text-align:center;padding:2px 6px;border-radius:20px;font-weight:650;background:#e5e9f1}
 #learn-progress output{background:var(--green);color:white}
-article{min-height:170px;flex:1;overflow:auto;background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.5vw,30px)}
-:is(#question,.mock-question){margin:14px 0 22px;font-size:1.15rem;line-height:1.55}
-:is(#question,.mock-question) p{margin:0 0 8px;white-space:pre-line}
-#question img{display:block;max-width:100%;height:auto;margin:12px 0}
-fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12px}
-:is(#options,.mock-options){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.option{display:flex;align-items:center;gap:9px;min-height:58px;padding:10px 14px;border:1px solid #c3cedc;border-radius:9px;background:white;color:#213650;cursor:pointer}
+article{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(10px,1.6vw,20px)}
+:is(#question,.mock-question){margin:6px 0 10px;font-size:clamp(1rem,1.55vw,1.125rem);line-height:1.4;overflow-wrap:anywhere}
+:is(#question,.mock-question) p{margin:0 0 5px;white-space:pre-line}
+#question img{display:block;max-width:100%;height:auto;margin:8px 0}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 6px}
+:is(#options,.mock-options){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+.option{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 10px;line-height:1.38;border:1px solid #c3cedc;border-radius:9px;background:white;color:#213650;cursor:pointer}
 .option input,.num{flex:none}.option input{margin:0;accent-color:#315fa7}
 .num{width:1.65em;text-align:center;border-radius:50%;background:#edf1f6;color:#354b68;font-size:.9em}
 .option-text{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere}
@@ -67,20 +67,20 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12p
 #hint-note{display:block;width:100%;max-width:42rem;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px}
 #hint-report{color:inherit;background:Canvas;border:1px solid var(--line);border-radius:12px;width:min(44rem,92vw);max-height:75vh}
 #hint-report::backdrop{background:#0006}
-#mock-dialog{width:min(1068px,96vw);max-height:94dvh;overflow:auto;color:inherit;background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.5vw,30px)}
+#mock-dialog{width:min(1232px,98vw);max-height:calc(100dvh - 12px);overflow:auto;color:inherit;background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(10px,1.6vw,20px)}
 [data-theme=dark] #mock-dialog{background:#1b2636}
 #mock-dialog::backdrop{background:#0008}
 #mock-dialog header{display:flex;justify-content:space-between}
-#mock-dialog h2{margin:0}
+#mock-dialog h2{margin:0;font-size:clamp(1.1rem,2.5vw,1.4rem)}
 #mock-grid{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0}
 #mock-grid button{min-width:2.3em}
 #mock-grid .answered{font-weight:750;text-decoration:underline}
 #mock-grid [aria-current]{outline:2px solid #638bd6}
-#mock-body p{white-space:pre-line}
+#mock-body p{white-space:pre-line}#mock-body>p:first-child{margin:4px 0}
 #mock-body img{display:block;max-width:100%;height:auto}
 #mock-map summary{cursor:pointer;color:var(--muted)}
-.mock-actions{display:grid;justify-items:start;gap:6px;margin-top:10px}
-#mock-next{justify-self:end;min-height:46px;min-width:min(180px,100%);font-size:1.1rem}
+.mock-actions{margin-top:8px}#mock-body>[role=status]{display:block}
+#mock-next{margin-left:auto;min-height:46px;min-width:min(180px,100%);font-size:1.1rem}
 #hint-report p,#personal-hint{white-space:pre-line;overflow-wrap:anywhere}
 :root[data-theme=dark]{color-scheme:dark;background:#111925;color:#edf3ff;--line:#41516a;--muted:#bbc9dd;--green:#79dfb6}
 [data-theme=dark] article{background:#1b2636;color:#edf3ff;border-color:var(--line)}
@@ -99,7 +99,22 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 12p
 .empty-library :is(.modes[aria-label],nav,article,#controls,footer,#position,#progress-panel,#learn-progress){display:none}
 .cycle-view :is(#position,#card-status,label[for=jump],#jump,#go){display:none}
 [hidden]{display:none!important}
-@media(max-width:720px){:is(#options,.mock-options){grid-template-columns:1fr}main{padding:8px}article{padding:14px}}
+@media(max-width:600px){
+  :is(#options,.mock-options){grid-template-columns:1fr}
+  header{gap:4px}
+  h1{font-size:1.1rem}
+  #position{font-size:.85rem}
+  #theme-toggle{width:34px;height:34px}
+  nav{font-size:.9rem;gap:4px}
+  #jump{width:64px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  main{padding-block:6px}
+  article,#mock-dialog{padding-block:8px}
+  #learn-progress{margin-block:3px 5px}
+  :is(#question,.mock-question){margin-block:4px 6px}
+  .option{padding-block:5px}
+}
 </style>
 </head>
 <body><main>
@@ -400,7 +415,8 @@ function updateDeck() {
   render();
 }
 function render() {
-  document.querySelector('article').scrollTop = 0;
+  const article = get('question').closest('article');
+  if (article.getBoundingClientRect().top < 0) article.scrollIntoView({block:'start'});
   const card = deck[index];
   const cycling = mode === 'cycle';
   const lastAttempt = card && mode === 'practice' && !starredOnly ? attempts.get(card.number) : undefined;
@@ -889,16 +905,14 @@ function drawMockExam() {
     };
   }
   const actions = mockElement('div','',mockBody);
-  actions.className = 'mock-actions';
-  const next = mockButton('Câu tiếp →',()=>goTo(exam.index+1),actions);
-  next.id = 'mock-next'; next.disabled = exam.index === exam.ids.length-1;
-  const nav = mockElement('div','',actions);
-  nav.className = 'actions';
-  mockButton('← Câu trước',()=>goTo(exam.index-1),nav).disabled = !exam.index;
+  actions.className = 'actions mock-actions';
+  mockButton('← Câu trước',()=>goTo(exam.index-1),actions).disabled = !exam.index;
   mockButton('Kết thúc và chấm bài',()=>{
     if (confirm('Kết thúc và chấm bài thi thử? Câu bỏ trống hoặc chọn thiếu đáp án sẽ tính là sai.')) finishMock();
-  },nav);
-  const receipt = mockElement('span',get('save-warning').textContent,actions);
+  },actions);
+  const next = mockButton('Câu tiếp →',()=>goTo(exam.index+1),actions);
+  next.id = 'mock-next'; next.disabled = exam.index === exam.ids.length-1;
+  const receipt = mockElement('span',get('save-warning').textContent,mockBody);
   receipt.setAttribute('role','status');
 }
 get('mock-start').onclick = () => {
