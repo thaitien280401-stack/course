@@ -141,6 +141,12 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 6px
 <div class="modes" role="group" aria-label="Thứ tự và bộ lọc câu hỏi">
   <button id="shuffle" type="button">Xáo câu</button>
   <button id="filter" type="button">Chỉ câu đã đánh dấu</button>
+  <label for="hotspot-filter">Loại câu</label>
+  <select id="hotspot-filter">
+    <option value="all">Tất cả câu</option>
+    <option value="exclude">Bỏ câu Hotspot</option>
+    <option value="only">Chỉ học Hotspot</option>
+  </select>
 </div>
 </details>
 <nav aria-label="Điều hướng">
@@ -282,6 +288,25 @@ function record(number, passed, answered = true) {
   else { wrong.add(number); learned.delete(number); }
 }
 let mode = 'practice', starredOnly = false, order = [...cards], deck = order;
+const hotspotFilter = get('hotspot-filter');
+let hotspotMode = 'all';
+function matchesQuestionType(card) {
+  if (hotspotMode === 'all') return true;
+  const text = card.question.find(part => typeof part === 'string') || '';
+  const isHotspot = /^\s*hot\s*spot\b/i.test(text);
+  return hotspotMode === 'only' ? isHotspot : !isHotspot;
+}
+function studyCards() {
+  return order.filter(card => matchesQuestionType(card) &&
+    (mode === 'review' ? wrong.has(card.number) : !starredOnly || marked.has(card.number)));
+}
+function cycleCards() {
+  return active.filter(card => card.number >= cycleFrom && card.number <= cycleTo && matchesQuestionType(card));
+}
+function eligibleCycleQueue() {
+  const eligible = new Set(cycleCards().map(card => card.number));
+  return cycleQueue.filter(number => eligible.has(number));
+}
 let index = 0;
 let responses = new Map(), submitted = false;
 const modes = ['practice','flashcards','test','review','cycle'];
@@ -290,16 +315,18 @@ let cycleRemaining = new Map();
 let cycleFrom = 1, cycleTo = cards.length;
 const groupSize = 20;
 function advanceCycle(number, passed) {
-  cycleQueue.shift();
+  cycleQueue.splice(cycleQueue.indexOf(number),1);
   const remaining = passed ? (cycleRemaining.get(number) || 1) - 1 : 5;
   if (!remaining) {
     cycleRemaining.delete(number);
     return;
   }
   cycleRemaining.set(number, remaining);
-  const slots = Math.min(groupSize - 1, cycleQueue.length);
+  const pending = eligibleCycleQueue();
+  const slots = Math.min(groupSize - 1, pending.length);
   const delay = slots ? 1 + Math.floor(Math.random() * slots) : 0;
-  cycleQueue.splice(delay,0,number);
+  const insertAt = delay < pending.length ? cycleQueue.indexOf(pending[delay]) : cycleQueue.length;
+  cycleQueue.splice(insertAt,0,number);
 }
 const fromInput = get('cycle-from'), toInput = get('cycle-to');
 function startCycle() {
@@ -313,17 +340,20 @@ function startCycle() {
   }
   const changed = from !== cycleFrom || to !== cycleTo;
   if (!changed && mode === 'cycle' && deck.length) return;
-  if (changed || !cycleQueue?.length) {
+  if (changed || !cycleQueue) {
     cycleFrom = from; cycleTo = to;
     cycleRemaining.clear();
     cycleQueue = active.filter(card=>card.number >= from && card.number <= to).map(card=>card.number);
+  } else if (!eligibleCycleQueue().length) {
+    cycleQueue.push(...cycleCards().map(card => card.number));
   }
   mode = 'cycle'; starredOnly = false; submitted = false; responses.clear();
   showCycleCard();
 }
 function showCycleCard() {
   index = 0;
-  deck = active.filter(card => card.number === cycleQueue[0]);
+  const next = eligibleCycleQueue()[0];
+  deck = active.filter(card => card.number === next);
   render();
 }
 function save() {
@@ -331,7 +361,7 @@ function save() {
     localStorage.setItem(storageKey, JSON.stringify({
       marked:[...marked], learned:[...learned], wrong:[...wrong], studied:[...studied], attempts:[...attempts],
       mistakeCounts:[...mistakeCounts],mockDraft,mockHistory,
-      notes:[...notes], pendingHints:[...pendingHints], cycleQueue, cycleFrom, cycleTo, cycleRemaining:[...cycleRemaining], session:{mode, starredOnly, order:order.map(c=>c.number), current:deck[index]?.number,
+      notes:[...notes], pendingHints:[...pendingHints], cycleQueue, cycleFrom, cycleTo, cycleRemaining:[...cycleRemaining], session:{mode, starredOnly, hotspotMode, order:order.map(c=>c.number), current:deck[index]?.number,
         responses:[...responses], submitted, summary:submitted ? get('summary').textContent : ''}
     }));
     localStorage.setItem('ccarp-last-set', selector.value);
@@ -353,7 +383,7 @@ get('progress-groups').onclick = event => {
   mode = group?.values() === wrong ? 'review' : 'practice';
   starredOnly = group?.values() === marked;
   submitted = false;
-  deck = order.filter(card=>mode === 'review' ? wrong.has(card.number) : !starredOnly || marked.has(card.number));
+  deck = studyCards();
   index = deck.findIndex(card => card.number === number);
   get('progress-panel').open = false;
   render();
@@ -364,10 +394,16 @@ function updateStats() {
   get('star').textContent = starred ? '★ Bỏ đánh dấu' : '☆ Đánh dấu';
   get('star').setAttribute('aria-pressed', String(starred));
   const cycling = mode === 'cycle';
-  const first = cycling ? cycleFrom : 1;
-  const total = cycling ? cycleTo-cycleFrom+1 : active.length;
+  const eligible = active.filter(matchesQuestionType);
+  const eligibleNumbers = new Set(eligible.map(card => card.number));
+  const numbers = cycling ? cycleCards().map(card => card.number) : [...eligibleNumbers];
   const pending = cycling ? new Set(cycleQueue) : null;
-  const done = cycling ? total-pending.size : learned.size;
+  const isDone = number => cycling ? !pending.has(number) : learned.has(number);
+  const total = numbers.length;
+  const done = numbers.filter(isDone).length;
+  hotspotFilter.disabled = mode === 'test' && (responses.size > 0 || submitted);
+  hotspotFilter.title = hotspotFilter.disabled ? 'Đổi loại câu sau khi rời chế độ Kiểm tra.' : '';
+  updateMockButton(eligible.length);
   const bar = get('learn-progress');
   bar.setAttribute('aria-valuemax',total);
   bar.setAttribute('aria-valuenow',done);
@@ -375,18 +411,18 @@ function updateStats() {
   bar.querySelector('span').textContent = total;
   const segments = [];
   for (let offset=0; offset<total; offset+=groupSize) {
-    const length = Math.min(groupSize,total-offset);
-    let correct = 0;
-    for (let n=first+offset;n<first+offset+length;n++) if (cycling ? !pending.has(n) : learned.has(n)) correct++;
+    const group = numbers.slice(offset, offset + groupSize);
+    const length = group.length;
+    const correct = group.filter(isDone).length;
     const segment = document.createElement('i');
     segment.style.flexGrow = length;
     segment.style.setProperty('--filled',(100*correct/length)+'%');
-    segment.title = 'Câu '+(first+offset)+'–'+(first+offset+length-1)+' · '+correct+'/'+length+' đúng';
+    segment.title = 'Câu '+group[0]+'–'+group.at(-1)+' · '+correct+'/'+length+' đúng';
     segments.push(segment);
   }
   bar.querySelector('.segments').replaceChildren(...segments);
   for (const group of progressGroups) {
-    const values = [...group.values()].sort((a,b)=>a-b);
+    const values = [...group.values()].filter(number => eligibleNumbers.has(number)).sort((a,b)=>a-b);
     group.heading.textContent = group.name + ' (' + values.length + ')';
     group.list.replaceChildren(...values.map(number => {
       const button = document.createElement('button');
@@ -406,11 +442,11 @@ function updateStats() {
     ? 'Đã thuộc '+done+' / '+total+' câu'
     : mode === 'test'
     ? responses.size + ' / ' + deck.length + ' câu đã lưu đáp án'
-    : learned.size + ' / ' + active.length + ' câu đã làm đúng · ' + marked.size + ' câu đã đánh dấu · ' + wrong.size + ' câu cần ôn';
+    : done + ' / ' + total + ' câu đã làm đúng · ' + numbers.filter(number => marked.has(number)).length + ' câu đã đánh dấu · ' + numbers.filter(number => wrong.has(number)).length + ' câu cần ôn';
 }
 function updateDeck() {
   const number = deck[index]?.number;
-  deck = order.filter(card => mode === 'review' ? wrong.has(card.number) : !starredOnly || marked.has(card.number));
+  deck = studyCards();
   index = Math.max(0, deck.findIndex(card => card.number === number));
   render();
 }
@@ -452,7 +488,10 @@ function render() {
   if (!card) {
     get('position').textContent = '0 câu';
     get('prev').disabled = get('next').disabled = true;
-    get('question').textContent = cycling ? 'Hoàn thành! Bạn đã trả lời đúng tất cả các câu trong lượt học tuần hoàn.' : mode === 'review' ? 'Đã ôn hết các câu trả lời sai.' : 'Chưa có câu được đánh dấu.';
+    const hasType = cycling ? cycleCards().length > 0 : active.some(matchesQuestionType);
+    get('question').textContent = !hasType ? 'Không có câu nào phù hợp với loại câu đã chọn.'
+      : cycling ? 'Hoàn thành! Bạn đã trả lời đúng tất cả các câu trong lượt học tuần hoàn.'
+      : mode === 'review' ? 'Không còn câu sai trong danh sách đang ôn.' : 'Chưa có câu được đánh dấu phù hợp.';
     return;
   }
   get('position').textContent = cycling ? '' : 'Câu ' + card.number + ' · ' + (index + 1) + ' / ' + deck.length;
@@ -591,14 +630,14 @@ get('quiz').onsubmit = event => {
   }
   get('check').disabled = true;
   get('retry').hidden = false;
-  get('retry').textContent = mode === 'cycle' ? (cycleQueue.length ? 'Câu tiếp →' : 'Xem kết quả') : mode === 'review' ? 'Tiếp tục ôn' : 'Làm lại câu này';
+  get('retry').textContent = mode === 'cycle' ? (eligibleCycleQueue().length ? 'Câu tiếp →' : 'Xem kết quả') : mode === 'review' ? 'Tiếp tục ôn' : 'Làm lại câu này';
   get('retry').focus();
 };
 get('retry').onclick = () => {
   if (mode === 'cycle') { showCycleCard(); return; }
   if (mode === 'review') {
     const next = deck.slice(index + 1).concat(deck.slice(0,index + 1)).find(c => wrong.has(c.number));
-    deck = order.filter(c => wrong.has(c.number));
+    deck = studyCards();
     index = Math.max(0,deck.indexOf(next));
     render();
     return;
@@ -627,7 +666,7 @@ for (const name of modes) {
     submitted = false;
     index = 0;
     if (mode === 'test' || mode === 'review') starredOnly = false;
-    deck = order.filter(card => mode === 'review' ? wrong.has(card.number) : !starredOnly || marked.has(card.number));
+    deck = studyCards();
     render();
   };
 }
@@ -641,13 +680,19 @@ get('star').onclick = () => {
   updateDeck();
 };
 get('filter').onclick = () => { starredOnly = !starredOnly; updateDeck(); };
+hotspotFilter.onchange = () => {
+  if (hotspotFilter.disabled) return;
+  hotspotMode = hotspotFilter.value;
+  if (mode === 'cycle') showCycleCard();
+  else updateDeck();
+};
 get('shuffle').onclick = () => {
   order = [...order];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  deck = order.filter(card => mode === 'review' ? wrong.has(card.number) : !starredOnly || marked.has(card.number));
+  deck = studyCards();
   index = 0;
   render();
 };
@@ -716,9 +761,7 @@ function selectSet(id) {
   marked = new Set(progress.marked || []);
   mockDraft = progress.mockDraft || null;
   mockHistory = progress.mockHistory || [];
-  get('mock-start').disabled = active.length < 53;
-  get('mock-start').title = active.length < 53 ? 'Bộ đề cần ít nhất 53 câu' : '';
-  get('mock-start').textContent = mockDraft ? 'Tiếp tục thi thử' : 'Thi thử · 53 câu';
+
   notes = new Map(progress.notes || []);
   pendingHints = new Set(progress.pendingHints || []);
   learned = new Set(progress.learned || []);
@@ -740,7 +783,9 @@ function selectSet(id) {
   cycleRemaining = new Map(savedRemaining.filter(entry=>Array.isArray(entry) && pendingCycle.has(entry[0]) && Number.isInteger(entry[1]) && entry[1]>=1 && entry[1]<=5));
   mode = modes.includes(session.mode) ? session.mode : 'practice';
   starredOnly = !!session.starredOnly;
-  deck = order.filter(card => mode === 'review' ? wrong.has(card.number) : !starredOnly || marked.has(card.number));
+  hotspotMode = ['only','exclude'].includes(session.hotspotMode) ? session.hotspotMode : 'all';
+  hotspotFilter.value = hotspotMode;
+  deck = studyCards();
   responses = new Map(session.responses || []);
   submitted = mode === 'test' && !!session.submitted;
   get('summary').textContent = submitted ? session.summary || '' : '';
@@ -761,7 +806,7 @@ get('reset-progress').onclick = () => {
   const option = selector.selectedOptions[0];
   if (!option || !confirm('Học lại bộ “' + option.textContent + '” từ câu 1? Toàn bộ dấu sao, câu trả lời, kết quả đúng/sai và tiến độ học tuần hoàn của bộ này sẽ bị xóa.')) return;
   try {
-    localStorage.setItem(storageKey,JSON.stringify({notes:[...notes],mockHistory}));
+    localStorage.setItem(storageKey,JSON.stringify({notes:[...notes],mockHistory,session:{hotspotMode}}));
   } catch {
     get('save-warning').textContent = 'Không thể đặt lại tiến độ trong trình duyệt này.';
     return;
@@ -915,13 +960,20 @@ function drawMockExam() {
   const receipt = mockElement('span',get('save-warning').textContent,mockBody);
   receipt.setAttribute('role','status');
 }
+function updateMockButton(questionCount) {
+  const button = get('mock-start');
+  button.disabled = !mockDraft && questionCount < 53;
+  button.title = button.disabled ? 'Bài thi thử cần 53 câu. Bộ lọc hiện có ' + questionCount + ' câu.' : '';
+  button.textContent = mockDraft ? 'Tiếp tục thi thử' : 'Thi thử · 53 câu';
+}
 get('mock-start').onclick = () => {
   if (!mockDraft) {
-    const sample = optionIndices(active,true).slice(0,53).map(i=>active[i]);
+    const eligible = active.filter(matchesQuestionType);
+    const sample = optionIndices(eligible,true).slice(0,53).map(i=>eligible[i]);
     if (sample.length !== 53) return;
     mockDraft = {ids:sample.map(c=>c.number),orders:sample.map(c=>optionIndices(c.options,shuffleAnswers.checked)),
       required:sample.map(c=>c.correct.length),choices:{},index:0};
-    get('mock-start').textContent = 'Tiếp tục thi thử';
+    updateMockButton(eligible.length);
     save();
   }
   drawMockExam();
@@ -938,7 +990,6 @@ function finishMock() {
   }
   const result = {ids,choices,missed,date:new Date().toISOString()};
   mockHistory.unshift(result); mockDraft = null;
-  get('mock-start').textContent = 'Thi thử · 53 câu';
   updateStats(); save(); showMockResult(result);
 }
 function mockScore(result) {
@@ -948,7 +999,7 @@ function mockScore(result) {
 function reviewMock(ids) {
   for (const id of ids) { wrong.add(id); learned.delete(id); }
   mode = 'review'; submitted = false; starredOnly = false;
-  deck = order.filter(c=>wrong.has(c.number));
+  deck = studyCards();
   index = Math.max(0,deck.findIndex(c=>c.number===ids[0]));
   mockDialog.close(); render();
 }
