@@ -115,9 +115,53 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;margin:0 0 6px
   :is(#question,.mock-question){margin-block:4px 6px}
   .option{padding-block:5px}
 }
+#notice-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65);padding:16px}
+#notice-overlay[hidden],#notice-box [hidden]{display:none}
+#notice-box{background:#fff;color:#222;max-width:460px;width:100%;border-radius:12px;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.4);font:16px/1.5 system-ui,sans-serif}
+#notice-box{position:relative}
+#notice-hotspot{position:absolute;top:0;right:0;width:36px;height:36px}
+#notice-box h2{margin:0 0 10px;font-size:20px}
+#notice-box input{width:100%;box-sizing:border-box;padding:10px;margin:12px 0 4px;border:1px solid #888;border-radius:8px;font-size:16px}
+#notice-error{color:#c00;min-height:20px;margin:0 0 8px;font-size:14px}
+#notice-box .actions{display:flex;gap:8px}
+#notice-box button{flex:1;padding:10px;border:0;border-radius:8px;font-size:16px;cursor:pointer;background:#1a73e8;color:#fff}
+#notice-box button.secondary{background:#e0e0e0;color:#222}
 </style>
 </head>
-<body><main>
+<body>
+<div id="notice-overlay" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+  <form id="notice-box" autocomplete="off">
+    <span id="notice-hotspot" aria-hidden="true"></span>
+    <h2 id="notice-title">⚠️ Thông báo</h2>
+    <p>Hiện tại đề đang được đổi và bộ đề không còn khả dụng. Vui lòng chỉ xem để tham khảo, cũng như chờ đợi thêm thông tin sau khi đề được cập nhật.</p>
+    <div id="notice-secret" hidden>
+      <input type="password" id="notice-pass" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
+      <p id="notice-error" role="alert"></p>
+    </div>
+    <div class="actions">
+      <button type="submit" id="notice-submit" hidden>Tiếp tục</button>
+      <button type="button" class="secondary" id="notice-back">Quay về Google</button>
+    </div>
+  </form>
+</div>
+<script>
+(function(){
+  var o=document.getElementById('notice-overlay'),f=document.getElementById('notice-box'),
+      p=document.getElementById('notice-pass'),e=document.getElementById('notice-error');
+  document.body.style.overflow='hidden';
+  f.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    if(p.value==='tieututhoi'){o.hidden=true;document.body.style.overflow='';}
+    else{e.textContent='Mật khẩu không đúng.';p.select();}
+  });
+  document.getElementById('notice-back').addEventListener('click',function(){location.href='https://www.google.com';});
+  var sec=document.getElementById('notice-secret'),sub=document.getElementById('notice-submit');
+  document.getElementById('notice-hotspot').addEventListener('mouseenter',function(){
+    sec.hidden=false;sub.hidden=false;p.focus();
+  });
+})();
+</script>
+<main>
 <header><h1>Luyện trắc nghiệm CCAR-P</h1><output id="position" aria-live="polite"></output><button type="button" id="theme-toggle" aria-label="Giao diện tối" aria-pressed="false">☾</button></header>
 <details id="common-settings"><summary>Cài đặt chung</summary>
   <div class="actions">
